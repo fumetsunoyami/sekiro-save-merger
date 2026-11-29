@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sekiro-save-merger"
+version = "1.0.0"
+description = "Merge/copy character save profiles between Sekiro: Shadows Die Twice .sl2 save files"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+keywords = ["sekiro", "save-editor", "save-merger", "game-tools"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment",
+]
+
+[project.scripts]
+sekiro-merge = "sekiro_save_merger:main"
+
+[project.urls]
+Homepage = "https://github.com/fumetsunoyami/sekiro-save-merger"
+Issues = "https://github.com/fumetsunoyami/sekiro-save-merger/issues"
+
+[tool.setuptools]
+py-modules = ["sekiro_save_merger"]
