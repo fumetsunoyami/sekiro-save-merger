@@ -22,9 +22,15 @@ classifiers = [
 [project.scripts]
 sekiro-merge = "sekiro_save_merger:main"
 
+[project.gui-scripts]
+sekiro-merge-gui = "sekiro_merger_gui:main"
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.5"]
+
 [project.urls]
 Homepage = "https://github.com/fumetsunoyami/sekiro-save-merger"
 Issues = "https://github.com/fumetsunoyami/sekiro-save-merger/issues"
 
 [tool.setuptools]
-py-modules = ["sekiro_save_merger"]
+py-modules = ["sekiro_save_merger", "sekiro_merger_gui"]

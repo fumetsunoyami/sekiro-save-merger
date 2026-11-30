@@ -6,18 +6,44 @@ Công cụ Python để **đọc thông tin**, **kiểm tra tính toàn vẹn ch
 
 ## Mục lục
 
-1. [Cài đặt](#cài-đặt)
-2. [Bắt đầu nhanh](#bắt-đầu-nhanh)
-3. [Hướng dẫn sử dụng chi tiết](#hướng-dẫn-sử-dụng-chi-tiết)
+1. [Phiên bản giao diện (GUI / exe portable)](#phiên-bản-giao-diện-gui--exe-portable)
+2. [Cài đặt](#cài-đặt)
+3. [Bắt đầu nhanh](#bắt-đầu-nhanh)
+4. [Hướng dẫn sử dụng chi tiết](#hướng-dẫn-sử-dụng-chi-tiết)
    - [Chế độ tương tác (Interactive Mode)](#chế-độ-tương-tác-interactive-mode)
    - [Chế độ dòng lệnh (CLI Mode)](#chế-độ-dòng-lệnh-cli-mode)
-4. [Quy trình gộp file save (Merge Workflow)](#quy-trình-gộp-file-save-merge-workflow)
-5. [Vị trí lưu game & Lưu ý Steam Cloud](#vị-trí-lưu-game--lưu-ý-steam-cloud)
-6. [Tài liệu kỹ thuật — Cấu trúc file `.sl2`](#tài-liệu-kỹ-thuật--cấu-trúc-file-sl2)
+5. [Quy trình gộp file save (Merge Workflow)](#quy-trình-gộp-file-save-merge-workflow)
+6. [Vị trí lưu game & Lưu ý Steam Cloud](#vị-trí-lưu-game--lưu-ý-steam-cloud)
+7. [Tài liệu kỹ thuật — Cấu trúc file `.sl2`](#tài-liệu-kỹ-thuật--cấu-trúc-file-sl2)
    - [Tổng quan BND4 Container](#tổng-quan-bnd4-container)
    - [Character Slot (Slot nhân vật 1–10)](#character-slot-slot-nhân-vật-110)
    - [System Slot (Entry 10 — USER_DATA010)](#system-slot-entry-10--user_data010)
    - [Cách tính Checksum MD5](#cách-tính-checksum-md5)
+
+---
+
+## Phiên bản giao diện (GUI / exe portable)
+
+Dành cho người dùng phổ thông — không cần cài Python, chỉ cần tải file **`SekiroSaveMerger.exe`** (mục *Releases* trên GitHub) rồi chạy.
+
+**Cách dùng:**
+
+1. **Mở 2 file save** — kéo thả file `S0000.sl2` (hoặc cả thư mục Steam ID) vào ô **.SL2** ở panel *Save 1* và *Save 2*, hoặc nhấn vào ô đó để chọn file. Ô đường dẫn có thể sửa tay rồi nhấn **Enter** để tải lại.
+2. **Xem thông tin** — mỗi panel hiện Steam64 ID và 10 slot (Last Saved, Play Time, Vitality, Attack, trạng thái *Hiện trong game* / *Đang ẩn*).
+3. **Kéo một slot thả vào slot khác** (sang file bên kia hoặc trong cùng file) → xác nhận → slot đích được đánh dấu **★ chưa lưu**. Steam64 ID, cờ hiển thị và checksum được xử lý tự động.
+4. Nhấn **LƯU FILE** ở panel vừa thay đổi. Tool tự tạo file `.backup` trước khi ghi và kiểm tra lại checksum. Nút **⟳** tải lại file (bỏ thay đổi chưa lưu).
+
+> [!IMPORTANT]
+> Nhớ **tắt Steam Cloud** trước khi vào game (xem [mục Steam Cloud](#vị-trí-lưu-game--lưu-ý-steam-cloud)).
+
+**Chạy GUI từ mã nguồn / tự build exe:**
+
+```bash
+pip install ".[gui]"        # cài kèm PySide6
+sekiro-merge-gui            # hoặc: python sekiro_merger_gui.py
+
+build_exe.bat               # build exe portable → dist\SekiroSaveMerger.exe
+```
 
 ---
 

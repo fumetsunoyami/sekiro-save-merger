@@ -42,7 +42,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 # Fix encoding for Windows console
-if sys.platform == 'win32':
+# (sys.stdout is None when running as a windowed GUI exe, so guard it)
+if sys.platform == 'win32' and sys.stdout is not None and hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 # ═══════════════════════════════════════════════════════════════
