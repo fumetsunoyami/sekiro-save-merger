@@ -24,13 +24,16 @@ File Structure Reference:
   - Slot count/max at data+0x47, +0x48, +0x49
   - Visibility flags at data+0xD4 to +0xDD (10 bytes, one per slot)
     - 0x01 = visible in game menu, 0x00 = hidden (soft-deleted)
-  - 10 UI summary records of 0x218 bytes starting at data+0x00:
-    - Record 0: Global header / last-played slot info
-    - Records 1-9: Per-slot UI summaries (slot 1 = record 1, etc.)
-    - Per-record offsets:
-      - +0xC8: Last Saved FILETIME (8 bytes, Windows FILETIME format)
-      - +0xD8: Vitality (4 bytes, int32 LE)
-      - +0xDC: Attack Power (4 bytes, int32 LE)
+  - Header: data+0x00 .. +0xFF (slot counts, visibility flags, ...)
+  - 10 per-slot "Load Game" summary records of 0x218 bytes, starting at data+0x100:
+    - Record(n) = data + 0x100 + (n-1) * 0x218
+    - Per-record offsets (what the in-game Load Game menu displays):
+      - +0x004: Record present flag (1 = has summary)
+      - +0x008: Play Time (4 bytes, uint32 LE, seconds)
+      - +0x010..: Location / misc fields, face data ("FACE"), ...
+      - +0x1E0: Last Saved FILETIME (8 bytes, Windows FILETIME format)
+      - +0x1F0: Vitality (4 bytes, int32 LE)
+      - +0x1F4: Attack Power (4 bytes, int32 LE)
 """
 
 import hashlib
@@ -61,6 +64,7 @@ SYS_DATA_SIZE = 0x60000
 
 # UI summary record size within system slot
 UI_RECORD_SIZE = 0x218
+UI_RECORD_BASE = 0x100   # Record(n) = SYS_DATA_OFF + 0x100 + (n-1) * 0x218
 
 # Offsets within system slot data (relative to SYS_DATA_OFF)
 SYS_STEAM_ID_OFF = 0x24  # Relative to system data start
@@ -70,9 +74,10 @@ SYS_SLOT_COUNT_OFF_3 = 0x49
 SYS_VISIBILITY_OFF = 0xD4  # 10 bytes (one per slot): 0x01=visible, 0x00=hidden
 
 # Offsets within each UI summary record (relative to record start)
-UI_REC_FILETIME_OFF = 0xC8
-UI_REC_VITALITY_OFF = 0xD8
-UI_REC_ATTACK_OFF = 0xDC
+UI_REC_PLAYTIME_OFF = 0x008
+UI_REC_FILETIME_OFF = 0x1E0
+UI_REC_VITALITY_OFF = 0x1F0
+UI_REC_ATTACK_OFF = 0x1F4
 
 # Windows FILETIME epoch
 FILETIME_EPOCH = datetime(1601, 1, 1)
@@ -96,7 +101,7 @@ def slot_steam_offset(slot_num: int) -> int:
 
 def ui_record_offset(slot_num: int) -> int:
     """Get the absolute file offset for slot N's UI summary record in the system slot."""
-    return SYS_DATA_OFF + slot_num * UI_RECORD_SIZE
+    return SYS_DATA_OFF + UI_RECORD_BASE + (slot_num - 1) * UI_RECORD_SIZE
 
 def compute_md5(data_block: bytes) -> bytes:
     """Compute MD5 hash of a data block."""
@@ -210,32 +215,38 @@ class SekiroSaveFile:
         }
 
         if info['active']:
-            # Read UI summary from system slot
+            # Read Load Game summary record from system slot (what the game menu shows)
             ui_off = ui_record_offset(slot_num)
             if ui_off + UI_RECORD_SIZE <= len(self.data):
                 ft = struct.unpack_from('<q', self.data, ui_off + UI_REC_FILETIME_OFF)[0]
                 vit = struct.unpack_from('<I', self.data, ui_off + UI_REC_VITALITY_OFF)[0]
                 atk = struct.unpack_from('<I', self.data, ui_off + UI_REC_ATTACK_OFF)[0]
+                mpt = struct.unpack_from('<I', self.data, ui_off + UI_REC_PLAYTIME_OFF)[0]
                 info['last_saved'] = filetime_to_str(ft)
                 info['vitality'] = vit
                 info['attack_power'] = atk
+                info['menu_playtime'] = seconds_to_hms(mpt)
+                info['menu_playtime_seconds'] = mpt
 
-            # Read playtime from character data
+            # Read the real playtime from character data (char_data + 0x33F80)
             char_off = slot_data_offset(slot_num)
-            # Playtime is stored within character data (offset varies, read from system record)
-            # Use system record 0 for slot 1, record 1 for slot 2, etc.
-            # Actually playtime is at char_data + 0x33F80 (confirmed for slot 1)
             pt_off = char_off + 0x33F80
             if pt_off + 4 <= len(self.data):
                 pt = struct.unpack_from('<I', self.data, pt_off)[0]
                 info['playtime'] = seconds_to_hms(pt)
                 info['playtime_seconds'] = pt
+
+            # Summary is consistent when the menu copy matches the character data
+            info['summary_ok'] = info.get('menu_playtime_seconds') == info.get('playtime_seconds')
         else:
             info['last_saved'] = '(empty)'
             info['vitality'] = 0
             info['attack_power'] = 0
             info['playtime'] = '0:00:00'
             info['playtime_seconds'] = 0
+            info['menu_playtime'] = '0:00:00'
+            info['menu_playtime_seconds'] = 0
+            info['summary_ok'] = True
 
         return info
 
@@ -408,12 +419,16 @@ def print_file_info(save: SekiroSaveFile, label: str):
     print(f"  {'Slot':>4s}  {'Status':>8s}  {'Visible':>7s}  {'Playtime':>10s}  {'Vit':>4s}  {'Atk':>4s}  Last Saved")
     print(f"  {'─'*4}  {'─'*8}  {'─'*7}  {'─'*10}  {'─'*4}  {'─'*4}  {'─'*20}")
 
+    mismatches = []
     for slot in range(1, MAX_SLOTS + 1):
         info = save.get_slot_info(slot)
         if info['active']:
             status = "ACTIVE"
             vis = "YES" if info['visible'] else "HIDDEN"
             pt = info.get('playtime', '?')
+            if not info.get('summary_ok', True):
+                pt = "⚠ " + pt
+                mismatches.append(info)
             vit = str(info.get('vitality', '?'))
             atk = str(info.get('attack_power', '?'))
             saved = info.get('last_saved', '?')
@@ -425,6 +440,14 @@ def print_file_info(save: SekiroSaveFile, label: str):
             atk = "—"
             saved = "—"
         print(f"  {slot:>4d}  {status:>8s}  {vis:>7s}  {pt:>10s}  {vit:>4s}  {atk:>4s}  {saved}")
+
+    if mismatches:
+        print(f"\n  ⚠ Bản ghi tóm tắt (menu Load Game) không khớp dữ liệu nhân vật:")
+        for info in mismatches:
+            print(f"    - Slot {info['slot']}: menu game hiện Play Time {info.get('menu_playtime', '?')}"
+                  f", dữ liệu nhân vật là {info.get('playtime', '?')}")
+        print("    → Menu trong game sẽ hiển thị sai cho các slot này. Merge lại slot đó bằng bản tool mới"
+              "\n      hoặc vào game chơi rồi lưu lại để game tự cập nhật.")
 
 
 def prompt_file_path(prompt_text: str):

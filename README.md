@@ -359,26 +359,27 @@ Nằm tại **10 bytes liên tiếp** từ `Data + 0xD4` đến `Data + 0xDD`, m
 > [!NOTE]
 > Cả 3 byte Slot Count luôn mang **cùng một giá trị** bằng tổng số slot đang hoạt động (ví dụ `0x05` nếu có 5 nhân vật).
 
-#### UI Summary Records
+#### Load Game Summary Records (bản ghi hiển thị ở menu Load Game)
 
-Trong System Data có **10 bản ghi UI** (UI Records), mỗi bản ghi dài `0x218` bytes (536 bytes):
+Sau phần header (`Data + 0x00` → `Data + 0xFF`) là **10 bản ghi tóm tắt**, mỗi bản ghi dài `0x218` bytes (536 bytes), **bắt đầu tại `Data + 0x100`**. Menu Load Game của game đọc toàn bộ thông tin hiển thị (Play Time, địa điểm, Last Saved, Vitality, Attack) từ đây, **không** đọc từ Character Data.
 
-- **Record 0** (`0xA003B0 – 0xA005C7`): Header chung / nhân vật chơi gần nhất.
-- **Record $n$** ($n = 1 \dots 9$): Tóm tắt UI cho **Slot $n$**.
-
-$$\text{Record Start}(n) = \text{0xA003B0} + n \times \text{0x218}$$
+$$\text{Record}(n) = \text{0xA003B0} + \text{0x100} + (n-1) \times \text{0x218}$$
 
 | Offset trong record | Kích thước | Dữ liệu | Kiểu dữ liệu |
 |:-------------------:|:----------:|----------|:-------------:|
-| `+0xC8` | 8 bytes | Thời điểm lưu (Last Saved) | Windows FILETIME |
-| `+0xD8` | 4 bytes | Vitality (Máu) | uint32 LE |
-| `+0xDC` | 4 bytes | Attack Power (Lực chiến) | uint32 LE |
+| `+0x004` | 4 bytes | Cờ có bản ghi (`1` = có) | uint32 LE |
+| `+0x008` | 4 bytes | Play Time (giây) | uint32 LE |
+| `+0x010…` | — | Địa điểm, dữ liệu khuôn mặt (`FACE`), … | — |
+| `+0x1E0` | 8 bytes | Thời điểm lưu (Last Saved) | Windows FILETIME |
+| `+0x1F0` | 4 bytes | Vitality (Máu) | uint32 LE |
+| `+0x1F4` | 4 bytes | Attack Power (Lực chiến) | uint32 LE |
 
-**Ví dụ — Slot 1 (Record 1):**
-- Record bắt đầu: `0xA003B0 + 1 × 0x218` = `0xA005C8`
-- Last Saved: `0xA00690` (Record 1 + 0xC8)
-- Vitality: `0xA006A0` (Record 1 + 0xD8)
-- Attack Power: `0xA006A4` (Record 1 + 0xDC)
+**Ví dụ — Slot 1:**
+- Record bắt đầu: `0xA003B0 + 0x100` = `0xA004B0`
+- Play Time: `0xA004B8` · Last Saved: `0xA00690` · Vitality: `0xA006A0` · Attack Power: `0xA006A4`
+
+> [!WARNING]
+> Khi merge phải copy **nguyên vẹn cả 0x218 bytes** của bản ghi. Nếu căn sai vị trí bắt đầu (bản cũ của tool dùng `Data + n × 0x218`), menu sẽ hiện Play Time / địa điểm sai và còn ghi đè lên đầu bản ghi của slot kế tiếp.
 
 ---
 

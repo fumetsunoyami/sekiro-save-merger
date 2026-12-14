@@ -329,7 +329,12 @@ class SlotCard(QWidget):
         self.modified = modified
         if self.active:
             self.setCursor(Qt.OpenHandCursor)
-            self.setToolTip("Kéo slot này thả vào slot khác để sao chép nhân vật")
+            tip = "Kéo slot này thả vào slot khác để sao chép nhân vật"
+            if not info.get('summary_ok', True):
+                tip += (f"\n\n⚠ Menu Load Game trong game sẽ hiện Play Time {info.get('menu_playtime')}"
+                        f"\n   nhưng dữ liệu nhân vật là {info.get('playtime')}."
+                        "\n   (Bản ghi tóm tắt bị lệch — merge lại slot này hoặc vào game lưu lại.)")
+            self.setToolTip(tip)
         else:
             self.unsetCursor()
             self.setToolTip("Slot trống — có thể thả nhân vật vào đây" if info else "")
@@ -424,7 +429,7 @@ class SlotCard(QWidget):
         if not i:
             return None
         return (i.get('active'), i.get('visible'), i.get('playtime'), i.get('vitality'),
-                i.get('attack_power'), i.get('last_saved'))
+                i.get('attack_power'), i.get('last_saved'), i.get('menu_playtime'))
 
     def paintEvent(self, _):
         dpr = self.devicePixelRatioF()
@@ -529,10 +534,18 @@ class SlotCard(QWidget):
             p.drawText(QRectF(x, y - 12, w, 24), Qt.AlignVCenter | align, s)
 
         info = self.info
+        mismatch = not info.get('summary_ok', True)
         label(x0, y1, "Last Saved")
         value(x0 + 84, y1, info.get('last_saved', '?'))
         label(x0, y2, "Play Time")
-        value(x0 + 84, y2, info.get('playtime', '?'))
+        value(x0 + 84, y2, info.get('playtime', '?'),
+              color=(QColor(110, 20, 10) if hl else C_ORANGE) if mismatch else None)
+        if mismatch:
+            p.setFont(font(F_UI, 8, bold=True))
+            p.setPen(QColor(110, 20, 10) if hl else C_ORANGE)
+            p.drawText(QRectF(x0 + 84 + 62, y2 - 12, col2 - 12 - (x0 + 146), 24),
+                       Qt.AlignVCenter | Qt.AlignLeft,
+                       f"⚠ {info.get('menu_playtime', '?')}")
 
         # Status
         if info.get('visible'):
@@ -733,13 +746,17 @@ class SavePanel(QFrame):
         self.path_edit.setText(self.save.filepath)
         self.path_edit.setCursorPosition(len(self.save.filepath))
         self.steam_edit.setText(str(self.save.steam_id))
-        n_active = n_visible = 0
+        n_active = n_visible = n_bad = 0
         for c in self.cards:
             info = self.save.get_slot_info(c.slot)
             n_active += info['active']
             n_visible += info['active'] and info['visible']
+            n_bad += info['active'] and not info.get('summary_ok', True)
             c.set_info(info, c.slot in self.modified)
-        self.summary_lbl.setText(f"{n_active} slot có dữ liệu  ·  {n_visible} hiện trong game")
+        summary = f"{n_active} slot có dữ liệu  ·  {n_visible} hiện trong game"
+        if n_bad:
+            summary += f"  ·  <span style='color:#e8912d'>⚠ {n_bad} slot lệch tóm tắt</span>"
+        self.summary_lbl.setText(summary)
         self.save_btn.setEnabled(self.dirty)
         self.save_btn.setText("LƯU FILE  ●" if self.dirty else "LƯU FILE")
         self.reload_btn.setEnabled(True)
