@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout,
 import sekiro_save_merger as core
 
 APP_NAME = "Sekiro Save Merger"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 MIME_SLOT = "application/x-sekiro-slot"
 KANJI_NUM = "一二三四五六七八九十"
 

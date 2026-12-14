@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sekiro-save-merger"
-version = "1.0.0"
+version = "1.0.1"
 description = "Merge/copy character save profiles between Sekiro: Shadows Die Twice .sl2 save files"
 readme = "README.md"
 license = "MIT"
